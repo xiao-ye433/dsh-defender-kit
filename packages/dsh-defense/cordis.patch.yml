@@ -1,0 +1,13 @@
+- insert:
+    - id: dsh-defense
+      name: '@local/dsh-defense'
+      config:
+        passTtlMs: 180000
+        challengeTtlMs: 1800000
+        recentHours: 24
+        maxDepth: 4
+        shallowDepth: 2
+        scanTimeBudgetMs: 9000
+        gitStatus: true
+        processProbe: true
+        hardRules: true

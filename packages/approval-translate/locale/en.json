@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Approval translator",
+    "description": "Adds a Translate button to DSH's permission request card. Clicking it expands a plain-language explanation inside the card: which command will run, which file will change, and what is risky (deletes, force push, registry, auto-start, uploads, background work, dropping the file sandbox), plus what to choose when unsure. The original command preview stays; the button sits above Cancel. Disabling the plugin restores DSH's default rendering."
+  }
+}

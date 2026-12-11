@@ -1,0 +1,7 @@
+node_modules/
+*.log
+*.out
+.DS_Store
+Thumbs.db
+ps-watch*.jsonl
+ps-watch*.ps1

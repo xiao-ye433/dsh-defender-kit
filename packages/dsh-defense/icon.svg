@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <defs>
+    <linearGradient id="dshDefenseShield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a7f9c"/>
+      <stop offset="1" stop-color="#1f4a60"/>
+    </linearGradient>
+  </defs>
+  <path d="M18 3.2 30.2 7.9v9.3c0 7.3-4.9 12.6-12.2 15.6C10.7 29.8 5.8 24.5 5.8 17.2V7.9Z" fill="url(#dshDefenseShield)"/>
+  <path d="M12.3 18.5 16 22.2l8.1-8.6" fill="none" stroke="#f2c46b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 3.2 30.2 7.9v9.3c0 7.3-4.9 12.6-12.2 15.6C10.7 29.8 5.8 24.5 5.8 17.2V7.9Z" fill="none" stroke="#16394b" stroke-width="0.9"/>
+</svg>

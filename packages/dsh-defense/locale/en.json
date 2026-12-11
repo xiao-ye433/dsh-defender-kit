@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH watchdog",
+    "description": "Audits leftover files and still-running commands, and reviews risky tool calls before they run. Call `defense_audit` to scan the working directories of every live session plus the configured roots for temporary files, debug leftovers and uncommitted Git changes, and to list running background jobs, terminal sessions and PowerShell/CMD processes. A `tools/pre-execute` gate bounces risky calls (deletes, force push, registry, auto-start, uploads, writes outside the workspace, debug leftovers, plaintext keys) with a self-check list; after `defense_ack` returns a one-time pass, repeating the identical call runs. A few hard rules — disk wipes, disabling security, encoded remote payloads, credential exfiltration — never pass. It applies to every session and subagent in the profile and adds two model tools, so each audit costs one tool round-trip.",
+    "detail": "docs/DETAIL.md"
+  }
+}
