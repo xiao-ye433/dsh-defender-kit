@@ -2,6 +2,10 @@
 
 给 DeepSeek Harness 加一道「审计 + 自检防线」：既能在收尾时检查有没有遗漏代码和没跑完的命令，也会在高风险工具调用真正执行前把它打回一次，逼模型自检，确认没问题后再放行。
 
+![巡防打回自检示例](docs/screenshot-1-guard.png)
+
+![0.3.0 新规则总览](docs/screenshot-2-rules.png)
+
 ## 两个工具
 
 ### `defense_audit` — 审计
