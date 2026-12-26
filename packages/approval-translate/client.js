@@ -26,6 +26,16 @@ window.__ModuleLoader__.load({
       ask_user_question: '向你提问',
       terminal_send: '向终端输入内容',
       job_kill: '结束后台任务',
+      cua_run_code: '电脑操控（GUI 自动化）',
+      apply_patch: '应用补丁（改文件）',
+      create_goal: '创建自治目标',
+      update_goal: '更新自治目标',
+      get_goal: '查看自治目标',
+      schedule_view: '查看定时任务',
+      schedule_list: '列出定时任务',
+      send_message: '给子代理发消息',
+      wait_agent: '等待子代理',
+      list_agents: '列出子代理',
     }
 
     function parseArgs(call) {
@@ -44,6 +54,17 @@ window.__ModuleLoader__.load({
         if (root && root.callId === callId && !('kind' in root) && root.phase === 'start') return root
       }
       return undefined
+    }
+
+    function patchFiles(patch) {
+      const files = []
+      for (const line of patch.split(/\r?\n/)) {
+        const file = /^\*\*\* (Add File|Update File|Delete File):\s*(.+?)\s*$/.exec(line)
+        if (file !== null) files.push({ op: file[1], path: file[2].replace(/^["']|["']$/g, '') })
+        const move = /^\*\*\* Move to:\s*(.+?)\s*$/.exec(line)
+        if (move !== null) files.push({ op: 'Move to', path: move[1].replace(/^["']|["']$/g, '') })
+      }
+      return files
     }
 
     function riskNotes(name, args, command) {
@@ -71,12 +92,31 @@ window.__ModuleLoader__.load({
         if (/(api[_-]?key|secret|token|password)\s*[:=]\s*['"][A-Za-z0-9_\-]{16,}/i.test(content)) add('warn', '内容里疑似有明文密钥')
         if (typeof args.old_string === 'string' && typeof args.new_string === 'string' && args.old_string.length >= 240 && args.new_string.trim() === '') add('warn', '会一次删掉一大段代码')
       }
+      if (name === 'apply_patch' && typeof args.input === 'string') {
+        const patch = args.input
+        const files = patchFiles(patch)
+        if (files.some(file => file.op === 'Delete File')) add('warn', '会删除文件，删掉后 DSH 不能撤销')
+        if (files.some(file => /[A-Za-z]:\\(Windows|Program Files|ProgramData)\b/i.test(file.path))) add('error', '会写系统目录，可能影响 Windows 或其他软件')
+        if (files.some(file => /[\\/]\.ssh([\\/]|$)|[\\/]\.env$/i.test(file.path))) add('error', '会改凭据或配置文件')
+        if (/(console\.(log|debug|trace)\s*\(|(?:^|\n)\s*debugger\b)/.test(patch)) add('warn', '内容里有调试语句，交付前容易忘删')
+        if (/(api[_-]?key|secret|token|password)\s*[:=]\s*['"][A-Za-z0-9_\-]{16,}/i.test(patch)) add('warn', '内容里疑似有明文密钥')
+        const removed = patch.split(/\r?\n/).filter(line => line.startsWith('-') && !line.startsWith('---')).join('\n')
+        if (removed.length >= 240) add('warn', '会一次删掉一大段代码')
+      }
+      if (name === 'cua_run_code') add('warn', '会读屏、模拟鼠标键盘操作任意窗口，可能绕开文件/命令审查')
+      if (name === 'plugin_manager' && /(install_bundle|remove_bundle|set_plugin|set_bundle|set_version_exemption)/i.test(String(args.action || ''))) {
+        add('warn', '会安装/卸载/启停插件：等于运行新代码，可能注入工具和提示词')
+      }
+      if (name === 'schedule_create' || name === 'schedule_edit') add('error', '会留下无人值守的定时任务，之后会自动执行')
+      if (name === 'workflow') add('warn', '会一次派出多个子代理，影响面大')
+      if (name.startsWith('mcp__')) add('warn', '来自外部 MCP 服务器，会做什么、参数去哪不可见')
+      if (name === 'create_goal') add('warn', '会让会话跨轮次自动继续执行')
       if (args.sandbox_permissions === 'danger-full-access') add('error', '会取消文件沙箱，允许读写整个磁盘')
       if (args.run_in_background === true) add('warn', '命令会在后台继续跑，结束后要记得收掉')
       return notes
     }
 
-    function summaryLines(args) {
+    function summaryLines(name, args) {
       const lines = []
       if (typeof args.command === 'string') lines.push(`要执行的命令：${args.command}`)
       if (typeof args.file_path === 'string') lines.push(`目标文件：${args.file_path}`)
@@ -86,6 +126,33 @@ window.__ModuleLoader__.load({
         lines.push(`改动方式：把 ${before} 个字符替换成 ${after} 个字符`)
       }
       if (typeof args.url === 'string') lines.push(`访问地址：${args.url}`)
+      if (name === 'apply_patch' && typeof args.input === 'string') {
+        const files = patchFiles(args.input)
+        const labelOf = op => op === 'Add File' ? '新增' : op === 'Update File' ? '修改' : op === 'Delete File' ? '删除' : '移动'
+        if (files.length > 0) {
+          lines.push(`补丁涉及 ${files.length} 个文件：${files.slice(0, 5).map(file => `${labelOf(file.op)} ${file.path}`).join('；')}${files.length > 5 ? ' …' : ''}`)
+        }
+      }
+      if (name === 'cua_run_code' && typeof args.code === 'string') {
+        lines.push(`电脑操控代码：${args.code.slice(0, 200)}${args.code.length > 200 ? ' …' : ''}`)
+      }
+      if (name === 'plugin_manager') {
+        lines.push(`插件操作：${String(args.action || '')} ${String(args.target || '')}`.trim())
+      }
+      if (name === 'schedule_create' || name === 'schedule_edit') {
+        const parts = []
+        if (typeof args.title === 'string') parts.push(`标题：${args.title}`)
+        if (typeof args.rrule === 'string') parts.push(`规则：${args.rrule}`)
+        if (typeof args.target === 'string') parts.push(`目标：${args.target}`)
+        if (parts.length > 0) lines.push(`定时任务：${parts.join('；')}`)
+      }
+      if (name === 'workflow' && args.meta && typeof args.meta === 'object') {
+        const parts = [args.meta.name, args.meta.description].filter(value => typeof value === 'string' && value !== '')
+        if (parts.length > 0) lines.push(`工作流：${parts.join(' — ')}`)
+      }
+      if (name === 'create_goal' && typeof args.objective === 'string') {
+        lines.push(`目标：${args.objective.slice(0, 200)}${args.objective.length > 200 ? ' …' : ''}`)
+      }
       return lines
     }
 
@@ -97,14 +164,14 @@ window.__ModuleLoader__.load({
 
       const args = call === undefined ? {} : parseArgs(call)
       const name = call === undefined ? '' : String(call.name || '')
-      const label = name === '' ? '权限申请' : (TOOL_NAMES[name] || `调用工具 ${name}`)
+      const label = name === '' ? '权限申请' : (TOOL_NAMES[name] || (name.startsWith('mcp__') ? `外部 MCP 工具 ${name}` : `调用工具 ${name}`))
       const command = typeof args.command === 'string'
         ? args.command
         : (name === 'terminal_send' && typeof args.text === 'string' ? args.text : '')
       const notes = riskNotes(name, args, command)
       const lines = call === undefined
         ? ['暂时读不到这次调用的参数；可以先看卡片里的命令或描述，稍后再点开也会更新。']
-        : summaryLines(args)
+        : summaryLines(name, args)
 
       const preStyle = {
         flex: 1,
@@ -185,6 +252,7 @@ window.__ModuleLoader__.load({
           // 注册失败只丢掉翻译按钮，绝不拖垮页面启动。
         }
       },
+      __test: { riskNotes, summaryLines, patchFiles, TOOL_NAMES },
     }
   },
 })
