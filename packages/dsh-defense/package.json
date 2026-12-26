@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-defense",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "DSH 巡防：审计遗漏代码与仍在执行的命令，并在高风险调用前打回自检、确认后放行。",
   "type": "module",
