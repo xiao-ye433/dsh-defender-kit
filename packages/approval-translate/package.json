@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "在权限申请卡片里加一个「翻译」按钮：点开显示这条请求的中文说明和风险提示。",
+  "engines": { "dsh": ">=0.2.0-rc.1" },
   "type": "module",
   "exports": {
     ".": "./index.js",
